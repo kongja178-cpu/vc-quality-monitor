@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VC Quality Report</title>
+<style>
+:root{--bg:#F4F7F8;--panel:#FFFFFF;--panel2:#EBF1F3;--ink:#0E2638;--dim:#586E7C;--line:#CBD7DD;--signal:#0E9E8A;--good:#2E8B57;--warn:#B8860B;--bad:#C4472A;--na:#8A9AA5;
+ --c0:#0E9E8A;--c1:#B8860B;--c2:#3A6FD8;--c3:#C4472A;--c4:#7A4FD0;--c5:#3F9E3A;--c6:#6B7F8C;--shade:rgba(196,71,42,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1D2B;--panel:#0E2638;--panel2:#15314A;--ink:#E7EFEF;--dim:#9FB6C2;--line:#2F5068;--signal:#41C9B4;--good:#5FB489;--warn:#D9A441;--bad:#E8795A;--na:#6B8696;
+ --c0:#41C9B4;--c1:#D9A441;--c2:#7BA7F7;--c3:#E8795A;--c4:#B28DFF;--c5:#8BD17C;--c6:#9FB6C2;--shade:rgba(232,121,90,.16);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0A1D2B;--panel:#0E2638;--panel2:#15314A;--ink:#E7EFEF;--dim:#9FB6C2;--line:#2F5068;--signal:#41C9B4;--good:#5FB489;--warn:#D9A441;--bad:#E8795A;--na:#6B8696;
+ --c0:#41C9B4;--c1:#D9A441;--c2:#7BA7F7;--c3:#E8795A;--c4:#B28DFF;--c5:#8BD17C;--c6:#9FB6C2;--shade:rgba(232,121,90,.16);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif;padding:0 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}h2{font-size:15px;margin:0 0 8px}
+.sub{color:var(--dim);font-size:12px}
+.sp{flex:1}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+button{cursor:pointer}button:hover{border-color:var(--signal)}
+button.on{background:var(--signal);color:#fff;border-color:var(--signal)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0}
+section.tab{display:none}section.tab.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--dim);font-size:12px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover{background:var(--panel2)}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;color:#fff;background:var(--na)}
+.chip.reroute{background:#7A4FD0}.chip.sdwan{background:#7A4FD0}.chip.isp{background:#B0508C}.chip.roam{background:#3A6FD8}.chip.host{background:var(--warn)}.chip.wifi,.chip.lan{background:#D07A2A}.chip.wan{background:var(--bad)}.chip.none{background:var(--na)}
+.bar{height:16px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:4px 0}.bar i{display:block;height:100%}
+.thr{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.thr label{font-size:12px;color:var(--dim);display:block}.thr input{width:100%}
+canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair}
+.chart h3{font-size:12px;margin:8px 0 2px;color:var(--dim);font-weight:600}
+.legend span{margin-right:12px;font-size:12px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.row{display:flex;flex-wrap:wrap;gap:14px}.row>*{flex:1 1 320px;min-width:0}
+svg text{fill:var(--ink);font-size:12px}svg .dim{fill:var(--dim);font-size:11px}
+.node{fill:var(--panel2);stroke:var(--line);stroke-width:1.5}
+.edge{fill:none;stroke-width:4;stroke:var(--na)}.s-good{stroke:var(--good)}.s-warn{stroke:var(--warn)}.s-bad{stroke:var(--bad)}
+.flow{stroke-dasharray:8 8;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+.fc rect{fill:var(--panel2);stroke:var(--line);stroke-width:1.5}.fc .q rect{stroke-dasharray:0}
+.fc .hl rect{fill:var(--signal);stroke:var(--signal)}.fc .hl text{fill:#fff;font-weight:600}
+.fc line,.fc path{stroke:var(--dim);stroke-width:1.5;fill:none}.fc .hlp{stroke:var(--signal);stroke-width:3}
+pre{background:var(--panel2);padding:10px;border-radius:6px;overflow-x:auto;font-size:12px}
+.mono{font-family:Consolas,monospace}
+.hop{display:inline-block;padding:0 6px;margin:1px;border-radius:4px;background:var(--panel2);font:12px Consolas,monospace}.hop.d{background:var(--bad);color:#fff}
+.note{color:var(--dim);font-size:12px}
+ul.ck{list-style:none;padding:0;margin:0}ul.ck li{padding:3px 0}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Video-conference quality report</h1><div class="sub" id="meta"></div></div>
+  <div class="sp"></div>
+  <button id="theme" title="Toggle light / dark">Theme</button>
+</header>
+<nav class="tabs" id="tabs"></nav>
+
+<section class="tab" id="t-verdict">
+  <div class="grid" id="kpis"></div>
+  <div class="card" style="margin-top:14px"><h2>Root-cause tally</h2><div id="tally"></div></div>
+  <div class="card"><h2>Detection thresholds <span class="note">(edit &mdash; everything recomputes)</span></h2>
+    <div class="thr" id="thr"></div>
+    <p class="note">Defaults: loss &gt;2% (&ge;2 probes lost) / jitter &gt;30 ms over a sliding window follow common VC guidance (Microsoft publishes &lt;1% loss, &lt;30 ms jitter per 15 s for Teams); RTT limit and the gateway/host limits are conservative engineering defaults &mdash; tune to taste. Windowed metrics lag a glitch by up to one window.</p></div>
+  <div class="card"><h2>Detected incidents</h2><div class="tbl" id="incTbl"></div></div>
+  <div class="card"><h2>User markers <span class="note">(Enter pressed during the call)</span></h2><div class="tbl" id="mkTbl"></div></div>
+</section>
+
+<section class="tab" id="t-timeline">
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <button id="play">&#9654; Replay</button>
+      <select id="speed"><option value="1">1x</option><option value="5" selected>5x</option><option value="20">20x</option><option value="60">60x</option></select>
+      <input type="range" id="scrub" min="0" value="0" style="flex:1;min-width:160px;padding:0">
+      <b id="clock" class="mono"></b>
+    </div>
+  </div>
+  <div class="row">
+    <div class="card"><h2>Live path at cursor</h2><svg id="topo" viewBox="0 0 900 250" width="100%" role="img" aria-label="Topology"></svg></div>
+    <div class="card"><h2>Readout at cursor</h2><div id="readout"></div></div>
+  </div>
+  <div class="card chart"><div class="legend" id="legend"></div><div id="charts"></div>
+    <p class="note">Shaded = detected incident. Dashed lines = events (purple re-route/egress, blue roam, orange gateway, red = user marker). Red ticks on the RTT chart = lost probes. Click/drag on any chart to move the cursor.</p></div>
+  <div class="card"><h2>Events</h2><div class="tbl" id="evTbl"></div></div>
+</section>
+
+<section class="tab" id="t-path">
+  <div class="card"><h2>Route changes (traceroute every <span id="tev"></span> s)</h2><div id="pathTbl"></div>
+    <p class="note">Hops that differ from the previous distinct path are highlighted. Early hops changing (hop 2-4) = different ISP uplink = SD-WAN switched path. A change that lines up with a glitch is the strongest evidence you can get.</p></div>
+  <div class="card"><h2>Public egress timeline</h2><div id="egTbl"></div></div>
+</section>
+
+<section class="tab" id="t-flow">
+  <div class="row">
+    <div class="card"><h2>How the verdict is decided</h2>
+      <label class="note">Explain: <select id="pick"></select></label>
+      <svg id="fc" class="fc" viewBox="0 0 760 540" width="100%" role="img" aria-label="Decision flow"></svg></div>
+    <div class="card"><h2>Evidence &amp; next steps</h2><div id="why"></div><h2 style="margin-top:14px">Checklist</h2><ul class="ck" id="ck"></ul>
+      <p class="note">Next steps are engineering inference, not vendor-documented procedure.</p></div>
+  </div>
+</section>
+
+<script>
+(function(){
+const RAW = /*__DATA__*/[];
+const $=(s,r=document)=>r.querySelector(s);
+if(!RAW.length){document.body.innerHTML='<p style="padding:2rem">No data embedded. Run vcmon.py to produce a report.</p>';return;}
+
+/* ---------------- theme ---------------- */
+const root=document.documentElement;
+try{const t=localStorage.getItem('vc-theme');if(t)root.dataset.theme=t;}catch(e){}
+$('#theme').onclick=()=>{const dark=getComputedStyle(root).colorScheme==='dark'||root.dataset.theme==='dark';
+  root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('vc-theme',root.dataset.theme)}catch(e){}draw();};
+
+/* ---------------- data prep ---------------- */
+let tmin=Infinity,tmax=-Infinity;for(const r of RAW){if(r.t<tmin)tmin=r.t;if(r.t>tmax)tmax=r.t;}
+const t0=Math.floor(tmin),N=Math.max(2,Math.ceil(tmax)-t0+1);
+const mk=v=>Array(N).fill(v===undefined?null:v);
+const sec=t=>Math.min(N-1,Math.max(0,Math.floor(t-t0)));
+const meta=RAW.find(r=>r.k==='meta')||{};
+const PROF=meta.profile||{},MG=PROF.member_gateways||{},SNAT=PROF.snat||{};
+const clock=s=>new Date((t0+s)*1000).toLocaleTimeString([], {hour12:false});
+const dur=s=>s>=60?Math.floor(s/60)+'m'+String(s%60).padStart(2,'0')+'s':s+'s';
+$('#meta').textContent=`${meta.host||'host'} · ${new Date(tmin*1000).toLocaleString()} · ${dur(N-1)} captured · ${RAW.length} records`;
+$('#tev').textContent=meta.trace_every||30;
+
+const names=[...new Set(RAW.filter(r=>r.k==='rtt').map(r=>r.n))].sort((a,b)=>a==='gateway'?-1:b==='gateway'?1:a.localeCompare(b));
+const media=names.filter(n=>n!=='gateway');
+const R={},S={},L={};
+for(const n of names){R[n]=mk();S[n]=mk(0);L[n]=mk(0);}
+{const sum={},cnt={};for(const n of names){sum[n]=mk(0);cnt[n]=mk(0);}
+ for(const r of RAW)if(r.k==='rtt'){const s=sec(r.t);S[r.n][s]++;if(r.ms==null)L[r.n][s]++;else{sum[r.n][s]+=r.ms;cnt[r.n][s]++;}}
+ for(const n of names)for(let i=0;i<N;i++)if(cnt[n][i])R[n][i]=sum[n][i]/cnt[n][i];}
+const ff=a=>{let l=null;for(let i=0;i<a.length;i++){if(a[i]==null)a[i]=l;else l=a[i];}return a;};
+const CPU=mk(),MEM=mk(),FRQ=mk(),APPC=mk(),TOP=mk();
+const SIG=mk(),BSS=mk(),CHN=mk(),RATE=mk();
+const EIP=mk(),ECO=mk();
+const TRACES=[],EVENTS=[];
+for(const r of RAW){const s=sec(r.t);
+ if(r.k==='sys'){CPU[s]=r.cpu;MEM[s]=r.mem;FRQ[s]=r.freq;APPC[s]=Object.values(r.apps||{}).reduce((a,x)=>a+x.cpu,0);TOP[s]=r.top&&r.top[0]?`${r.top[0]} ${r.top[1]}%`:null;}
+ else if(r.k==='wifi'){SIG[s]=r.signal;BSS[s]=r.bssid;CHN[s]=r.channel;RATE[s]=`${r.rx||'?'} / ${r.tx||'?'}`;}
+ else if(r.k==='egress'&&r.ip){EIP[s]=r.ip;ECO[s]=r.colo;}
+ else if(r.k==='trace')TRACES.push({s,t:r.t,n:r.n,dst:r.dst,hops:r.hops,sig:r.hops.filter(h=>h!=='*').join('>')});
+ else if(r.k==='ev')EVENTS.push({s,t:r.t,type:r.type,detail:r.detail,target:r.target});}
+[CPU,MEM,FRQ,APPC,TOP,SIG,BSS,CHN,RATE,EIP,ECO].forEach(ff);
+EVENTS.sort((a,b)=>a.t-b.t);
+const HAS={sys:CPU.some(v=>v!=null),wifi:SIG.some(v=>v!=null)};
+const PATHSIG={};const traceNames=[...new Set(TRACES.map(t=>t.n))];
+for(const n of traceNames){PATHSIG[n]=mk();for(const t of TRACES)if(t.n===n)PATHSIG[n][t.s]=t.sig;ff(PATHSIG[n]);}
+const BSSS=BSS.map(v=>v);
+
+/* ---------------- analysis ---------------- */
+const THR={loss:2,jitter:30,rtt:150,gwjit:15,cpu:85,mem:90,wifi:55,pad:20,win:15};
+const THRL={loss:'Loss % (window)',jitter:'Jitter ms (window)',rtt:'RTT p95 ms',gwjit:'Gateway jitter ms',cpu:'Host CPU %',mem:'Host RAM %',wifi:'Wi-Fi signal % (below=weak)',pad:'Event look-back s',win:'Window s'};
+const median=a=>{const b=a.filter(x=>x!=null).sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:0;};
+const BASE={};for(const n of names)BASE[n]=median(R[n]);
+const gwUsable=names.includes('gateway')&&(()=>{let s=0,l=0;for(let i=0;i<N;i++){s+=S.gateway[i];l+=L.gateway[i];}return s>0&&l/s<.5;})();
+
+function rs(n,lo,hi){lo=Math.max(0,lo);hi=Math.min(N-1,hi);let sent=0,lost=0,v=[];
+ for(let i=lo;i<=hi;i++){sent+=S[n][i];lost+=L[n][i];if(R[n][i]!=null)v.push(R[n][i]);}
+ if(!sent)return null;let j=0;for(let i=1;i<v.length;i++)j+=Math.abs(v[i]-v[i-1]);j=v.length>1?j/(v.length-1):0;
+ const so=[...v].sort((a,b)=>a-b);
+ return{sent,lost,loss:100*lost/sent,jit:j,p95:so.length?so[Math.min(so.length-1,Math.floor(.95*so.length))]:null,avg:v.length?v.reduce((a,b)=>a+b)/v.length:null};}
+let JW={},BAD=[],INC=[],MK=[];
+function reasons(n,w){const r=[];if(!w||w.sent<3)return r;
+ if(n==='gateway'){if(w.lost>=2&&w.loss>THR.loss)r.push(`gateway loss ${w.loss.toFixed(1)}%`);if(w.jit>THR.gwjit)r.push(`gateway jitter ${w.jit.toFixed(0)} ms`);if(w.p95!=null&&w.p95>BASE.gateway*3+15)r.push(`gateway p95 ${w.p95.toFixed(0)} ms`);return r;}
+ if(w.lost>=2&&w.loss>THR.loss)r.push(`loss ${w.loss.toFixed(1)}%`);
+ if(w.jit>THR.jitter)r.push(`jitter ${w.jit.toFixed(0)} ms`);
+ if(w.p95!=null&&(w.p95>THR.rtt||w.p95>BASE[n]*3+30))r.push(`p95 RTT ${w.p95.toFixed(0)} ms`);return r;}
+const CL={sdwan:'SD-WAN member switch (inside SD-WAN boundary)',isp:'ISP / upstream re-route (beyond SD-WAN boundary)',reroute:'Path change (SD-WAN boundary unknown)',roam:'Wi-Fi roam',host:'Laptop CPU / memory',wifi:'Weak Wi-Fi signal',lan:'LAN / Wi-Fi segment (laptop to gateway)',wan:'WAN / ISP / remote server',none:'No degradation measured'};
+function explain(a,b,deg=true){const causes=[];
+ const ev=EVENTS.filter(e=>e.s>=a-THR.pad&&e.s<=b+5);
+ const fm=e=>`${clock(e.s)} ${e.type}: ${e.detail}`;
+ const sw=ev.filter(e=>e.type==='sdwan_change');
+ if(sw.length)causes.push({id:'sdwan',ev:sw.map(fm)});
+ const isp=ev.filter(e=>e.type==='isp_path_change');
+ if(isp.length)causes.push({id:'isp',ev:isp.map(fm)});
+ const rr=ev.filter(e=>['path_change','egress_change','gateway_change','dns_change','lan_change'].includes(e.type)&&!(sw.length&&e.type==='egress_change'));
+ if(rr.length)causes.push({id:'reroute',ev:rr.map(fm)});
+ const ro=ev.filter(e=>e.type==='roam');
+ if(ro.length)causes.push({id:'roam',ev:ro.map(e=>`${clock(e.s)} ${e.detail}`)});
+ if(HAS.sys){let hi=0,n=0,mm=0,fr=[];for(let i=Math.max(0,a-5);i<=Math.min(N-1,b);i++){if(CPU[i]!=null){n++;if(CPU[i]>THR.cpu)hi++;mm=Math.max(mm,MEM[i]||0);if(FRQ[i]!=null&&FRQ[i]<.6&&CPU[i]>60)fr.push(i);}}
+  const e=[];if(n&&hi/n>=.3)e.push(`CPU >${THR.cpu}% for ${hi}/${n} samples`);if(mm>THR.mem)e.push(`RAM peaked ${mm}%`);if(fr.length>=2)e.push(`CPU clock throttled to <60% of max while busy (${fr.length} samples)`);
+  if(e.length)causes.push({id:'host',ev:e});}
+ if(HAS.wifi){let mn=101;for(let i=Math.max(0,a-5);i<=Math.min(N-1,b);i++)if(SIG[i]!=null)mn=Math.min(mn,SIG[i]);
+  if(mn<THR.wifi)causes.push({id:'wifi',ev:[`Wi-Fi signal dropped to ${mn}% (limit ${THR.wifi}%)`]});}
+ if(gwUsable){const w=rs('gateway',a-5,b);const r=reasons('gateway',w);if(r.length)causes.push({id:'lan',ev:r});}
+ if(deg&&(!causes.some(c=>['lan','wifi','sdwan','isp','reroute','roam','host'].includes(c.id))||(causes.length&&gwUsable&&!causes.some(c=>c.id==='lan')))){
+  causes.push({id:'wan',ev:[gwUsable?'Gateway healthy but app targets degraded: problem is upstream of the gateway (ISP / SD-WAN underlay / remote service)':'Gateway does not answer ping, so LAN vs WAN cannot be separated; treat as WAN/unknown']});}
+ const order=['sdwan','isp','reroute','roam','host','wifi','lan','wan'];causes.sort((x,y)=>order.indexOf(x.id)-order.indexOf(y.id));
+ if(!causes.length)causes.push({id:'none',ev:['Probes, Wi-Fi and host were all healthy around this marker. Likely remote participant\'s network, the meeting service itself, or local audio/camera device.']});
+ else if(!deg)causes.forEach(c=>c.ev.unshift('(no probe degradation measured, but this was present near the marker)'));
+ return causes;}
+function analyse(){
+ JW={};for(const n of names){JW[n]=[];for(let i=0;i<N;i++)JW[n][i]=rs(n,i-THR.win+1,i);}
+ BAD=[];for(let i=0;i<N;i++){const l=[];for(const n of media){const r=reasons(n,JW[n][i]);if(r.length)l.push({n,r});}BAD.push(l);}
+ INC=[];let cur=null;for(let i=0;i<N;i++){if(BAD[i].length){if(cur&&i-cur.b<=10)cur.b=i;else{if(cur)INC.push(cur);cur={a:i,b:i};}}}
+ if(cur)INC.push(cur);INC=INC.filter(x=>x.b-x.a+1>=3);
+ for(const x of INC){const tg={};for(let i=x.a;i<=x.b;i++)for(const d of BAD[i]){(tg[d.n]=tg[d.n]||new Set());d.r.forEach(r=>tg[d.n].add(r));}
+  x.tg=Object.entries(tg).map(([n,s])=>{const mx={};for(const r of s){const m=r.match(/^(.*?)([\d.]+)(\s*\S*)$/);if(m)mx[m[1]]=Math.max(mx[m[1]]||0,+m[2]),mx[m[1]+'~']=m[3];}
+   return `${n}: ${Object.keys(mx).filter(k=>k.slice(-1)!=='~').map(k=>`${k}${+mx[k].toFixed(1)}${mx[k+'~']} (peak)`).join(', ')}`;});x.causes=explain(x.a,x.b);x.primary=x.causes[0].id;}
+ MK=EVENTS.filter(e=>e.type==='marker').map(e=>{const a=Math.max(0,e.s-10),b=Math.min(N-1,e.s+10);let deg=false;for(let i=a;i<=b;i++)if(BAD[i].length)deg=true;
+  const causes=explain(a,b,deg);
+  return{s:e.s,causes,primary:causes[0].id,deg};});
+}
+
+/* ---------------- verdict tab ---------------- */
+function renderVerdict(){
+ const tally={};[...INC,...MK].forEach(x=>tally[x.primary]=(tally[x.primary]||0)+1);
+ const tot=INC.length+MK.length;
+ $('#kpis').innerHTML=[['Capture',dur(N-1)],['Incidents',INC.length],['User markers',MK.length],['Markers with no measurable cause',MK.filter(m=>!m.deg).length],['SD-WAN member switches',EVENTS.filter(e=>e.type==='sdwan_change').length],['ISP/upstream re-routes',EVENTS.filter(e=>e.type==='isp_path_change').length],['Other path/egress changes',EVENTS.filter(e=>['path_change','egress_change','lan_change'].includes(e.type)).length],['Wi-Fi roams',EVENTS.filter(e=>e.type==='roam').length]]
+  .map(([k,v])=>`<div class="card kpi" style="margin:0"><b>${v}</b><span>${k}</span></div>`).join('');
+ $('#tally').innerHTML=tot?Object.entries(tally).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><span class="chip ${k}">${CL[k]}</span> ${v} of ${tot}<div class="bar"><i style="width:${100*v/tot}%;background:var(--signal)"></i></div></div>`).join(''):'<p>No incidents detected and no markers pressed. Network was clean under the current thresholds.</p>';
+ $('#thr').innerHTML=Object.keys(THR).map(k=>`<div><label>${THRL[k]}<input type="number" data-k="${k}" value="${THR[k]}" min="0"></label></div>`).join('');
+ document.querySelectorAll('#thr input').forEach(i=>i.onchange=()=>{THR[i.dataset.k]=+i.value;boot(true);});
+ const row=(x,i,kind)=>`<tr class="click" data-s="${x.a!=null?x.a:x.s}" data-pick="${kind}${i}"><td class="mono">${clock(x.a!=null?x.a:x.s)}</td><td>${x.a!=null?dur(x.b-x.a+1):'-'}</td><td>${x.tg?x.tg.join('<br>'):(x.deg?'degraded':'healthy')}</td><td><span class="chip ${x.primary}">${CL[x.primary]}</span></td><td>${x.causes.map(c=>c.ev.join('<br>')).join('<br>')}</td></tr>`;
+ const head='<table><tr><th>Time</th><th>Length</th><th>Affected</th><th>Primary cause</th><th>Evidence</th></tr>';
+ $('#incTbl').innerHTML=INC.length?head+INC.map((x,i)=>row(x,i,'i')).join('')+'</table>':'<p>None under current thresholds.</p>';
+ $('#mkTbl').innerHTML=MK.length?head+MK.map((x,i)=>row(x,i,'m')).join('')+'</table>':'<p>No markers. Next time press Enter in the vcmon window the moment the user complains.</p>';
+ document.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{setCur(+tr.dataset.s);show('timeline');$('#pick').value=tr.dataset.pick;pickChange();});
+}
+
+/* ---------------- charts ---------------- */
+const PAL=['--c0','--c1','--c2','--c3','--c4','--c5'];
+const css=k=>getComputedStyle(root).getPropertyValue(k).trim();
+const nameCol=n=>n==='gateway'?css('--c6'):css(PAL[media.indexOf(n)%PAL.length]);
+const EVCOL={path_change:'--c4',sdwan_change:'--c4',isp_path_change:'--c5',lan_change:'--c1',egress_change:'--c4',dns_change:'--c4',roam:'--c2',gateway_change:'--c1',marker:'--bad',apps:'--na'};
+let cur=0;const CH=[];
+const mkChart=(id,title,h,seriesFn,opt={})=>{const d=document.createElement('div');d.innerHTML=`<h3>${title}</h3><canvas style="height:${h}px"></canvas>`;$('#charts').appendChild(d);const cv=d.querySelector('canvas');
+ const c={id,cv,h,seriesFn,opt};CH.push(c);const mv=e=>{const r=cv.getBoundingClientRect();setCur(Math.round((e.clientX-r.left-46)/(r.width-54)*(N-1)));};
+ cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)mv(e)});cv.addEventListener('pointerdown',mv);};
+function buildCharts(){
+ $('#charts').innerHTML='';CH.length=0;
+ mkChart('rtt','Round-trip time (ms) — per second',150,()=>names.map(n=>({n,col:nameCol(n),d:R[n]})),{lossMarks:true});
+ mkChart('jit','Jitter (ms) — mean |ΔRTT| over window',110,()=>names.map(n=>({n,col:nameCol(n),d:JW[n].map(w=>w&&w.jit)})),{thr:THR.jitter});
+ mkChart('loss','Packet loss (%) — over window',100,()=>names.map(n=>({n,col:nameCol(n),d:JW[n].map(w=>w&&w.loss)})),{thr:THR.loss,min:5});
+ if(HAS.sys)mkChart('host','Laptop CPU / RAM / meeting-app CPU (%)',110,()=>[{n:'CPU',col:css('--c1'),d:CPU},{n:'RAM',col:css('--c2'),d:MEM},{n:'apps CPU',col:css('--c3'),d:APPC}],{max:100,thr:THR.cpu});
+ if(HAS.wifi)mkChart('wifi','Wi-Fi signal (%)',90,()=>[{n:'signal',col:css('--c0'),d:SIG}],{max:100,thr:THR.wifi});
+ mkChart('lanes','State lanes — colour changes = value changed (egress / BSSID / path)',0,()=>[],{lanes:true});
+ $('#legend').innerHTML=names.map(n=>`<span><i style="background:${nameCol(n)}"></i>${n}</span>`).join('');
+}
+function lanesData(){const l=[{n:'egress IP',v:EIP.map((x,i)=>x?`${x} (${ECO[i]})`:null)}];if(HAS.wifi)l.push({n:'Wi-Fi BSSID',v:BSS});
+ for(const n of traceNames)l.push({n:`path ${n}`,v:PATHSIG[n]});return l;}
+function draw(){for(const c of CH)drawChart(c);topo();}
+function drawChart(c){const cv=c.cv;const lanes=c.opt.lanes?lanesData():null;const H=lanes?lanes.length*26+14:c.h;cv.style.height=H+'px';
+ const dpr=window.devicePixelRatio||1,W=cv.clientWidth;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ const L=46,Rr=8,T=6,B=14,xs=i=>L+(W-L-Rr)*i/(N-1),line=css('--line'),dim=css('--dim');x.font='10px Segoe UI,Arial';
+ for(const it of INC){x.fillStyle=css('--shade');x.fillRect(xs(it.a),T,Math.max(2,xs(it.b)-xs(it.a)),H-T-B);}
+ if(lanes){lanes.forEach((ln,k)=>{const y=T+k*26+10,vals=[...new Set(ln.v.filter(v=>v))],pal=[...PAL,'--na','--c6'];x.fillStyle=dim;x.fillText(ln.n,L,y-1);
+   let s=0;for(let i=1;i<=N;i++){if(i===N||ln.v[i]!==ln.v[s]){const v=ln.v[s];x.fillStyle=v?css(pal[vals.indexOf(v)%pal.length]):line;x.fillRect(xs(s),y+2,Math.max(1,xs(Math.min(i,N-1))-xs(s)),10);s=i;}}});}
+ else{const ser=c.seriesFn();let mx=c.opt.max||0;if(!c.opt.max){for(const s of ser)for(const v of s.d)if(v!=null&&v>mx)mx=v;mx=Math.max(mx*1.1,c.opt.min||1);}
+  const ys=v=>T+(H-T-B)*(1-Math.min(v,mx)/mx);x.strokeStyle=line;x.fillStyle=dim;x.lineWidth=1;
+  for(let k=0;k<=4;k++){const v=mx*k/4,y=ys(v);x.beginPath();x.moveTo(L,y);x.lineTo(W-Rr,y);x.stroke();x.fillText(v>=10?v.toFixed(0):v.toFixed(1),4,y+3);}
+  if(c.opt.thr&&c.opt.thr<mx){x.setLineDash([4,3]);x.strokeStyle=css('--bad');x.beginPath();x.moveTo(L,ys(c.opt.thr));x.lineTo(W-Rr,ys(c.opt.thr));x.stroke();x.setLineDash([]);}
+  for(const s of ser){x.strokeStyle=s.col;x.lineWidth=1.5;x.beginPath();let pen=false;for(let i=0;i<N;i++){const v=s.d[i];if(v==null){pen=false;continue;}pen?x.lineTo(xs(i),ys(v)):x.moveTo(xs(i),ys(v));pen=true;}x.stroke();}
+  if(c.opt.lossMarks){x.fillStyle=css('--bad');for(let i=0;i<N;i++){let l=0;for(const n of names)l+=L_(n,i);if(l)x.fillRect(xs(i)-1,H-B-5,2,5);}}}
+ x.setLineDash([3,3]);for(const e of EVENTS){const col=EVCOL[e.type];if(!col||e.type==='apps')continue;x.strokeStyle=css(col);x.lineWidth=e.type==='marker'?2:1;x.beginPath();x.moveTo(xs(e.s),T);x.lineTo(xs(e.s),H-B);x.stroke();}x.setLineDash([]);
+ x.fillStyle=dim;for(let k=0;k<=5;k++){const i=Math.round((N-1)*k/5);x.fillText(clock(i),Math.min(xs(i),W-52),H-3);}
+ x.strokeStyle=css('--ink');x.lineWidth=1;x.beginPath();x.moveTo(xs(cur),T);x.lineTo(xs(cur),H-B);x.stroke();}
+const L_=(n,i)=>L[n][i];
+
+/* ---------------- topology ---------------- */
+function stOf(n,i){const w=JW[n]&&JW[n][i];if(!w||w.sent<3)return'na';const r=reasons(n,w);if(r.length)return'bad';if((w.p95!=null&&w.p95>THR.rtt*.6)||w.jit>THR.jitter*.6||w.lost>=1)return'warn';return'good';}
+const worst=l=>l.includes('bad')?'bad':l.includes('warn')?'warn':l.includes('good')?'good':'na';
+function topo(){const i=cur,g=stOf('gateway',i);
+ const apps=['meet','teams','zoom'].filter(a=>media.some(n=>n===a||n.startsWith(a+'-')));
+ const ast={};apps.forEach(a=>ast[a]=worst(media.filter(n=>n===a||n.startsWith(a+'-')).map(n=>stOf(n,i))));
+ const anyBad=Object.values(ast).includes('bad');
+ const gl=gwUsable?g:'na';let wan=anyBad?(gl==='bad'?'warn':'bad'):worst(Object.values(ast));
+ const wifiSt=HAS.wifi&&SIG[i]!=null&&SIG[i]<THR.wifi?'bad':gl;
+ const near=EVENTS.filter(e=>Math.abs(e.s-i)<=3&&['path_change','sdwan_change','isp_path_change','lan_change','egress_change','roam','gateway_change','marker'].includes(e.type));
+ const f=(a,b)=>`class="edge flow s-${a}" d="${b}"`;
+ const w=n=>{const q=JW[n]&&JW[n][i];return q&&q.avg!=null?`${q.avg.toFixed(0)} ms · ${q.loss.toFixed(0)}% loss`:'no data';};
+ let tg='';apps.forEach((a,k)=>{const y=60+k*95,nn=media.filter(n=>n===a||n.startsWith(a+'-'));
+  tg+=`<path ${f(ast[a],`M590 155 C650 155 650 ${y} 700 ${y}`)}/><rect class="node" x="700" y="${y-28}" width="180" height="56" rx="8"/><text x="712" y="${y-8}" font-weight="600">${a==='meet'?'Google Meet':a==='teams'?'MS Teams':'Zoom'}</text>`+nn.map((n,j)=>`<text class="dim" x="712" y="${y+8+j*13}">${n.replace(a+'-','').replace(a,'tcp')}: ${w(n)}</text>`).join('');});
+ $('#topo').innerHTML=`
+ <path ${f(wifiSt,'M150 155 L260 155')}/><path ${f(wan,'M390 155 L470 155')}/><path ${f(near.some(e=>['path_change','isp_path_change','egress_change'].includes(e.type))?'bad':wan,'M530 155 L590 155')}/>${tg}
+ <rect class="node" x="20" y="105" width="130" height="100" rx="10"/><text x="32" y="128" font-weight="600">Laptop</text><text class="dim" x="32" y="146">${HAS.sys&&CPU[i]!=null?`CPU ${CPU[i]}% · RAM ${MEM[i]}%`:'no host data'}</text><text class="dim" x="32" y="162">${TOP[i]||''}</text><text class="dim" x="32" y="178">${HAS.sys&&FRQ[i]!=null?`clock ${Math.round(FRQ[i]*100)}% of max`:''}</text>
+ <rect class="node" x="260" y="105" width="130" height="100" rx="10"/><text x="272" y="128" font-weight="600">Wi-Fi AP / Gateway</text><text class="dim" x="272" y="146">${HAS.wifi&&SIG[i]!=null?`signal ${SIG[i]}% ch ${CHN[i]}`:''}</text><text class="dim" x="272" y="162">${BSS[i]||''}</text><text class="dim" x="272" y="178">gw: ${gwUsable?w('gateway'):'no ping reply'}</text>
+ <rect class="node" x="470" y="105" width="60" height="100" rx="10"/><text x="476" y="128" font-weight="600">SD-WAN</text><text class="dim" x="476" y="146">${(SNAT[EIP[i]]||'egress').split(' ')[0]}</text><text class="dim" x="476" y="162">${ECO[i]||''}</text>
+ <ellipse class="node" cx="560" cy="155" rx="30" ry="22" style="opacity:.0"/>
+ <text class="dim" x="150" y="290">egress ${EIP[i]||'?'} (${ECO[i]||'?'})</text>
+ ${near.length?`<rect x="20" y="20" width="440" height="${14+near.length*16}" rx="6" fill="var(--panel2)" stroke="var(--bad)"/>`+near.map((e,k)=>`<text x="30" y="${38+k*16}">${e.type==='marker'?'USER MARKER':e.type}: ${(e.detail||'').slice(0,60)}</text>`).join(''):''}`;
+ const q=(n)=>{const w=JW[n]&&JW[n][i];return w&&w.avg!=null?`${w.avg.toFixed(0)} ms, jit ${w.jit.toFixed(0)}, loss ${w.loss.toFixed(0)}% <span class="chip" style="background:var(--${stOf(n,i)==='na'?'na':stOf(n,i)})">${stOf(n,i)}</span>`:'—';};
+ $('#readout').innerHTML=`<table><tr><th>Time</th><td class="mono">${clock(i)} (+${dur(i)})</td></tr>`+names.map(n=>`<tr><th>${n}</th><td>${q(n)}</td></tr>`).join('')+
+  `<tr><th>Host</th><td>${HAS.sys&&CPU[i]!=null?`CPU ${CPU[i]}% · RAM ${MEM[i]}% · apps ${APPC[i].toFixed(0)}%<br>${TOP[i]||''}`:'—'}</td></tr><tr><th>Wi-Fi</th><td>${HAS.wifi&&SIG[i]!=null?`${SIG[i]}% · ch ${CHN[i]} · ${BSS[i]}<br>rx/tx ${RATE[i]}`:'—'}</td></tr><tr><th>Egress</th><td>${EIP[i]||'—'} ${ECO[i]?'('+ECO[i]+')':''}${SNAT[EIP[i]]?'<br>SD-WAN member: <b>'+SNAT[EIP[i]]+'</b>':''}</td></tr>`+
+  traceNames.map(n=>`<tr><th>path ${n}</th><td class="mono" style="word-break:break-all">${(PATHSIG[n][i]||'—').split('>').slice(0,6).join(' › ')}</td></tr>`).join('')+'</table>';
+ $('#clock').textContent=clock(i);}
+
+/* ---------------- path tab ---------------- */
+function renderPath(){
+ let h='';for(const n of traceNames){const seq=[];for(const t of TRACES.filter(t=>t.n===n)){const l=seq[seq.length-1];if(l&&l.sig===t.sig){l.last=t.s;l.cnt++;}else seq.push({sig:t.sig,first:t.s,last:t.s,cnt:1,hops:t.hops});}
+  h+=`<h3>${n} → ${TRACES.find(t=>t.n===n).dst}</h3>`+(seq.length>1?`<p><b>${seq.length-1} path change(s)</b></p>`:'<p>Path stable for the whole capture.</p>')+'<div class="tbl"><table><tr><th>Seen</th><th>Hops</th></tr>'+
+  seq.map((q,k)=>{const prev=k?seq[k-1].sig.split('>'):null,hs=q.sig.split('>'),gi=hs.findIndex(x=>MG[x]);
+   return `<tr class="click" data-s="${q.first}"><td class="mono">${clock(q.first)} – ${clock(q.last)}<br>${q.cnt} traces</td><td>${hs.map((x,j)=>`<span class="hop${prev&&prev[j]!==x?' d':''}" title="${MG[x]||''}">${x}</span>${j===gi?`<span class="chip sdwan" title="SD-WAN decides only up to this next hop">▌SD-WAN boundary: ${MG[x]}</span> `:''}`).join('')}${gi>=0?`<div class="note">hops before = LAN/FortiGate · hops after the boundary = ISP network (outside SD-WAN control)</div>`:''}</td></tr>`;}).join('')+'</table></div>';}
+ $('#pathTbl').innerHTML=h||'<p>No traceroutes recorded (run without --no-trace and make sure tracert is allowed).</p>';
+ const eg=[];for(let i=0;i<N;i++){const k=EIP[i]?`${EIP[i]} (${ECO[i]})`:null;if(k&&(!eg.length||eg[eg.length-1].k!==k))eg.push({k,s:i});else if(eg.length&&k)eg[eg.length-1].e=i;}
+ $('#egTbl').innerHTML=eg.length?'<table><tr><th>From</th><th>Public egress IP (Cloudflare colo)</th></tr>'+eg.map(e=>`<tr class="click" data-s="${e.s}"><td class="mono">${clock(e.s)}</td><td>${e.k}</td></tr>`).join('')+'</table>'+(eg.length>1?'<p><b>Egress changed — SD-WAN moved traffic to a different uplink at least once.</b></p>':''):'<p>No egress data.</p>';
+ document.querySelectorAll('#t-path tr.click').forEach(tr=>tr.onclick=()=>{setCur(+tr.dataset.s);show('timeline');});
+}
+function renderEvents(){const ev=EVENTS.filter(e=>e.type!=='apps'||true);
+ $('#evTbl').innerHTML=ev.length?'<table><tr><th>Time</th><th>Type</th><th>Detail</th></tr>'+ev.map(e=>`<tr class="click" data-s="${e.s}"><td class="mono">${clock(e.s)}</td><td>${e.type}</td><td>${e.detail}</td></tr>`).join('')+'</table>':'<p>No events recorded.</p>';
+ document.querySelectorAll('#evTbl tr.click').forEach(tr=>tr.onclick=()=>setCur(+tr.dataset.s));}
+
+/* ---------------- decision flow ---------------- */
+const NODES={start:[380,26,'Complaint / marker / incident','n'],q1:[380,104,'Loss, jitter or RTT degraded|on any app target? (window)','q'],r0:[640,104,'No local/network cause:|remote side, service,|audio/camera device','r'],
+ q2:[380,204,'SD-WAN switch, ISP re-route, path change|or Wi-Fi roam within look-back?','q'],r1:[640,204,'SD-WAN switch / ISP re-route|/ Wi-Fi roam (see evidence)','r'],
+ q3:[380,304,'Laptop CPU / RAM high|or clock throttled?','q'],r2:[640,304,'Laptop CPU / memory','r'],
+ q4:[380,404,'Gateway probe bad|or Wi-Fi signal weak?','q'],r3:[640,404,'LAN / Wi-Fi segment','r'],r4:[380,498,'WAN / ISP / remote server (upstream of gateway)','r']};
+const EDGES=[['start','q1','d'],['q1','r0','n'],['q1','q2','y'],['q2','r1','y'],['q2','q3','n'],['q3','r2','y'],['q3','q4','n'],['q4','r3','y'],['q4','r4','n']];
+const PATHS={none:['start','q1','r0'],sdwan:['start','q1','q2','r1'],isp:['start','q1','q2','r1'],reroute:['start','q1','q2','r1'],roam:['start','q1','q2','r1'],host:['start','q1','q2','q3','r2'],wifi:['start','q1','q2','q3','q4','r3'],lan:['start','q1','q2','q3','q4','r3'],wan:['start','q1','q2','q3','q4','r4']};
+const STEPS={sdwan:['Inside SD-WAN control: the FortiGate moved flows between members (next-hop gateway / SNAT changed). Match the time with the SD-WAN SLA log / health-check state.','Check hold-down-time, recoverytime and SLA thresholds of the rule that matches Meet/Zoom/Teams so it does not flap.','Prefer a stable member for realtime apps; a member switch breaks the live UDP flow for a moment.'],
+ isp:['Beyond the SD-WAN boundary: the next-hop gateway stayed the same, the ISP changed its own path. SD-WAN cannot steer this.','Report to the ISP with timestamps + both traceroutes (Path tab). Compare with the other member at the same time.','Only SD-WAN lever left: move realtime apps to the other member if it is consistently better (SLA rule).'],
+ reroute:['Pin Meet/Teams/Zoom to one preferred SD-WAN member (app-aware rule) instead of per-session load-balancing.','Check SD-WAN SLA health-check thresholds / hold-down so the rule does not flap on small jitter.','Compare timestamps of path_change/egress_change with the SD-WAN SLA log on the edge.','Confirm both uplinks have similar latency; a switch to a longer path is felt even if it is "healthy".'],
+ roam:['Check AP coverage overlap and min-RSSI / band-steering at the roam point.','Verify 802.11r/k/v status for the SSID and the client driver.','Look at the BSSID lane: ping-pong between APs = sticky/overlap problem.'],
+ host:['Close CPU-heavy apps; check the top-process name in the readout.','Power plan = Balanced/High performance, check thermals and throttling.','Browser hardware acceleration / update Teams/Zoom; test with video off.'],
+ wifi:['Move closer / test on wired Ethernet; compare signal at the user\'s desk.','Prefer 5/6 GHz; check channel width and co-channel interference.'],
+ lan:['Run vcmon on wired Ethernet to prove Wi-Fi vs switch/LAN.','Check AP uplink port errors, PoE, channel utilisation and retries on the controller.'],
+ wan:['Gateway is clean: look upstream — ISP, SD-WAN underlay, or the remote service.','Run vcmon from a second site / hotspot at the same time to confirm it is not the whole path.','Use traceroute lane + SLA logs to see which uplink carried the traffic.'],
+ none:['Network and laptop were clean: ask which participant is breaking up (usually someone else\'s network).','Check the service-side call-quality dashboard (Teams CQD, Zoom dashboard, Meet quality tool).','Test headset/camera/driver on the user\'s side.']};
+function fcBuild(){let s='';
+ for(const [a,b,l] of EDGES){const A=NODES[a],B=NODES[b];const side=b==='r0'||b==='r1'||b==='r2'||b==='r3';
+  const x1=side?A[0]+110:A[0],y1=side?A[1]:A[1]+22,x2=side?B[0]-(B[3]==='r'?85:0):B[0],y2=side?B[1]:B[1]-22;
+  s+=`<g data-e="${a}-${b}"><path d="M${x1} ${y1} L${x2} ${y2}"/>${l!=='d'?`<text class="dim" x="${(x1+x2)/2+6}" y="${(y1+y2)/2-4}">${l==='y'?'yes':'no'}</text>`:''}</g>`;}
+ for(const [id,[x,y,t,k]] of Object.entries(NODES)){const lines=t.split('|'),w=k==='r'?170:230;
+  s+=`<g data-n="${id}" class="${k}"><rect x="${x-w/2}" y="${y-22}" width="${w}" height="44" rx="${k==='q'?4:14}"/>`+lines.map((l,j)=>`<text text-anchor="middle" x="${x}" y="${y-(lines.length-1)*7+j*14+4}">${l}</text>`).join('')+'</g>';}
+ $('#fc').innerHTML=s;}
+function hl(id){const p=PATHS[id]||[];document.querySelectorAll('#fc [data-n]').forEach(g=>g.classList.toggle('hl',p.includes(g.dataset.n)));
+ document.querySelectorAll('#fc [data-e]').forEach(g=>{const [a,b]=g.dataset.e.split('-');g.querySelector('path').classList.toggle('hlp',p.includes(a)&&p.includes(b));});}
+function ckSave(){try{return JSON.parse(localStorage.getItem('vc-ck')||'{}')}catch(e){return{}}}
+function pickChange(){const v=$('#pick').value;let it=null;if(v[0]==='i')it=INC[+v.slice(1)];else if(v[0]==='m')it=MK[+v.slice(1)];
+ const id=it?it.primary:'none';hl(it?id:null);
+ $('#why').innerHTML=it?`<p><span class="chip ${id}">${CL[id]}</span></p>`+it.causes.map(c=>`<p><b>${CL[c.id]}</b><br>${c.ev.join('<br>')}</p>`).join(''):'<p>Pick an incident or marker above.</p>';
+ const st=ckSave();$('#ck').innerHTML=it?(STEPS[id]||[]).map((t,k)=>`<li><label><input type="checkbox" data-k="${id}${k}" ${st[id+k]?'checked':''}> ${t}</label></li>`).join(''):'';
+ document.querySelectorAll('#ck input').forEach(c=>c.onchange=()=>{const s=ckSave();s[c.dataset.k]=c.checked;try{localStorage.setItem('vc-ck',JSON.stringify(s))}catch(e){}});}
+$('#pick').onchange=pickChange;
+function fillPick(){$('#pick').innerHTML='<option value="">— select —</option>'+INC.map((x,i)=>`<option value="i${i}">Incident ${clock(x.a)} (${CL[x.primary]})</option>`).join('')+MK.map((x,i)=>`<option value="m${i}">Marker ${clock(x.s)} (${CL[x.primary]})</option>`).join('');pickChange();}
+
+/* ---------------- tabs / replay ---------------- */
+const TABS=[['verdict','Verdict'],['timeline','Timeline & replay'],['path','Path changes'],['flow','Decision flow']];
+$('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join('');
+function show(k){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+k));if(k==='timeline')requestAnimationFrame(draw);}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+let raf=0;function setCur(i){cur=Math.max(0,Math.min(N-1,i|0));$('#scrub').value=cur;if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
+$('#scrub').max=N-1;$('#scrub').oninput=e=>setCur(+e.target.value);
+let timer=null;$('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').innerHTML='&#9654; Replay';return;}
+ if(cur>=N-1)cur=0;$('#play').innerHTML='&#10074;&#10074; Pause';timer=setInterval(()=>{const sp=+$('#speed').value;if(cur>=N-1){$('#play').onclick();return;}setCur(cur+sp/5);},200);};
+window.addEventListener('resize',draw);
+
+function boot(re){analyse();renderVerdict();renderEvents();renderPath();fillPick();if(!re){fcBuild();buildCharts();}draw();}
+boot();show('verdict');
+})();
+</script>
+</body>
+</html>

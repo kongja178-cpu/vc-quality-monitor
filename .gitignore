@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+captures/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+secrets/
+*.log
+profiles.local.json
+dist/
+build/
+*.spec

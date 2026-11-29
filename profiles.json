@@ -1,0 +1,16 @@
+{
+  "default_site": "example",
+  "sites": {
+    "example": {
+      "_note": "Example only (documentation IPs). Copy to profiles.local.json (gitignored) and fill with member gateways + SNAT IPs from 'show system sdwan'. SD-WAN only decides WHICH member (next-hop gateway) a flow leaves through; everything after that gateway is ISP routing.",
+      "member_gateways": {
+        "203.0.113.1": "ISP-A (member 1)",
+        "198.51.100.1": "ISP-B (member 2)"
+      },
+      "snat": {
+        "203.0.113.10": "ISP-A",
+        "198.51.100.10": "ISP-B"
+      }
+    }
+  }
+}
