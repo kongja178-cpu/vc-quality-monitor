@@ -18,9 +18,10 @@ pip install psutil            # once (CPU/RAM); everything else is stdlib
 python vcmon.py               # start BEFORE the meeting; Ctrl+C when done
 ```
 - Press **Enter** in the window the moment the user feels a glitch -> drops a marker.
-- On Ctrl+C it writes `captures/<yymmdd>-vc-<HHMM>.jsonl` and opens `...-report.html`.
+- On Ctrl+C it writes `captures/<yymmdd>-vc-<HHMMSS>.jsonl` and opens `...-report.html`. `captures/` is created next to `vcmon.exe` (or next to `vcmon.py`); if that folder is not writable it falls back to `Documentscmon-captures`.
 - Rebuild a report: `python vcmon.py report captures\<file>.jsonl`
-- Options: `--duration 3600`, `--interval 1`, `--trace-every 30`, `--no-trace`, `--gateway <ip>`, `--out <dir>`.
+- Options: `--duration 3600`, `--interval 1` (0.2-60), `--trace-every 30` (5-3600), `--no-trace`, `--gateway <ip>`, `--out <dir>`, `--no-open` (don't open the report).
+- A cut-off last line (crash / power loss) is skipped when building the report.
 - Read-only, no admin, no config changes. ~6 small probes/s + a traceroute every 30 s.
 
 ## What it measures
@@ -52,6 +53,11 @@ Put your real sites in `profiles.local.json` (gitignored, same format, takes pre
 3. gateway bad or weak Wi-Fi -> **LAN/Wi-Fi**
 4. otherwise (gateway fine, targets bad) -> **WAN/ISP/remote**
 5. marker with nothing degraded -> **No local cause** (remote participant / service / headset)
+
+## Tests
+```
+python -m unittest discover -s tests
+```
 
 ## Limits (be honest)
 - Probes measure the path to public anchors, not the exact media relay of a live call (those IPs rotate). Strongest when correlated with a path/egress change or a marker.

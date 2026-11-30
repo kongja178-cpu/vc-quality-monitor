@@ -26,7 +26,9 @@ try:
 except ImportError:
     psutil = None
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__))  # bundled read-only files (template, profiles.json)
+# Folder the user sees: next to vcmon.exe when frozen (HERE is then a temp dir deleted on exit), else the script folder.
+APP_DIR = os.path.dirname(os.path.abspath(sys.executable)) if getattr(sys, "frozen", False) else HERE
 NT = os.name == "nt"
 NOWIN = 0x08000000 if NT else 0
 
@@ -159,8 +161,9 @@ def default_gateway():
                     best = (m, p[2], p[3])
         return (best[1], best[2]) if best else (None, None)
     out = run_cmd(["ip", "route", "show", "default"], 5)
-    m = re.search(r"default via (\S+).*?(?:src (\S+))?", out)
-    return (m.group(1), m.group(2)) if m else (None, None)
+    m = re.search(r"default via (\S+)", out)
+    src = re.search(r"\bsrc (\S+)", out)
+    return (m.group(1), src.group(1) if src else None) if m else (None, None)
 
 
 def wifi_info():
@@ -216,7 +219,7 @@ def load_profile(site):
     """SD-WAN boundary profile: member next-hop gateways + per-member SNAT IPs."""
     try:
         # private, gitignored; overrides the example. Frozen .exe: looked up next to the exe.
-        local = os.path.join(os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else HERE, "profiles.local.json")
+        local = os.path.join(APP_DIR, "profiles.local.json")
         cfg = json.load(open(local if os.path.exists(local) else os.path.join(HERE, "profiles.json"), encoding="utf-8"))
     except Exception:
         return {}
@@ -366,11 +369,40 @@ def status_line(sink, state):
     print("  " + time.strftime("%H:%M:%S") + "  " + "  ".join(parts), flush=True)
 
 
+def writable_dir(d):
+    try:
+        os.makedirs(d, exist_ok=True)
+        probe = os.path.join(d, f".vcmon-write-test-{os.getpid()}")
+        open(probe, "w").close()
+        os.remove(probe)
+        return True
+    except OSError:
+        return False
+
+
+def output_dir(requested):
+    if requested:
+        if not writable_dir(requested):
+            sys.exit(f"vcmon: cannot write to output folder: {requested}")
+        return requested
+    d = os.path.join(APP_DIR, "captures")
+    if writable_dir(d):
+        return d
+    # e.g. exe placed in Program Files: fall back to the user's Documents
+    d = os.path.join(os.path.expanduser("~"), "Documents", "vcmon-captures")
+    if not writable_dir(d):
+        sys.exit("vcmon: no writable output folder; use --out <folder>")
+    return d
+
+
 def capture(args):
-    stamp = datetime.datetime.now().strftime("%y%m%d-vc-%H%M")
-    outdir = args.out or os.path.join(HERE, "captures")
-    os.makedirs(outdir, exist_ok=True)
+    outdir = output_dir(args.out)
+    stamp = datetime.datetime.now().strftime("%y%m%d-vc-%H%M%S")
     path = os.path.join(outdir, stamp + ".jsonl")
+    k = 1
+    while os.path.exists(path):  # never append to an older capture
+        k += 1
+        path = os.path.join(outdir, f"{stamp}-{k}.jsonl")
     sink, stop, state = Sink(path), threading.Event(), {}
     host = socket.gethostname()
     prof = load_profile(args.site)
@@ -418,15 +450,34 @@ def capture(args):
         pass
     print("\nstopping...")
     stop.set()
-    time.sleep(1.5)
-    sink.f.close()
+    try:
+        time.sleep(1.5)
+    except KeyboardInterrupt:  # second Ctrl+C: still save what we have
+        pass
+    with sink.lock:
+        sink.f.close()
     return path
 
 
 def report(path):
     tpl = open(os.path.join(HERE, "report_template.html"), encoding="utf-8").read()
-    recs = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
-    data = json.dumps(recs, separators=(",", ":")).replace("</", "<\\/")
+    recs, bad = [], 0
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for l in f:
+            if not l.strip():
+                continue
+            try:
+                r = json.loads(l)
+            except ValueError:  # e.g. last line cut off by a crash / power loss
+                bad += 1
+                continue
+            if isinstance(r, dict) and isinstance(r.get("t"), (int, float)):
+                recs.append(r)
+            else:
+                bad += 1
+    if bad:
+        print(f"  skipped {bad} unreadable line(s) in {path}")
+    data = json.dumps(recs, separators=(",", ":")).replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     out = os.path.splitext(path)[0] + "-report.html"
     open(out, "w", encoding="utf-8").write(tpl.replace("/*__DATA__*/[]", data))
     print(f"report -> {out}")
@@ -444,14 +495,28 @@ def main():
     ap.add_argument("--gateway", help="override gateway IP to probe")
     ap.add_argument("--out", help="output folder")
     ap.add_argument("--site", help="SD-WAN boundary profile from profiles.json (default: its default_site; 'none' disables)")
+    ap.add_argument("--no-open", action="store_true", help="do not open the report in the browser when done")
     a = ap.parse_args()
+    if a.cmd not in ("run", "report"):
+        ap.error(f"unknown command '{a.cmd}' (use: run | report <file.jsonl>)")
+    if a.duration < 0:
+        ap.error("--duration must be 0 or more")
+    if not 0.2 <= a.interval <= 60:
+        ap.error("--interval must be between 0.2 and 60 seconds")
+    if not 5 <= a.trace_every <= 3600:
+        ap.error("--trace-every must be between 5 and 3600 seconds")
     if a.cmd == "report":
         if not a.file:
             ap.error("report needs a .jsonl file")
+        if not os.path.isfile(a.file):
+            ap.error(f"file not found: {a.file}")
         report(a.file)
     else:
         p = capture(a)
         out = report(p)
+        print(f"capture saved -> {p}")
+        if a.no_open:
+            return
         try:
             os.startfile(out) if NT else None
         except Exception:

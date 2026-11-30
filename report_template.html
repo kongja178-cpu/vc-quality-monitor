@@ -111,6 +111,12 @@ ul.ck{list-style:none;padding:0;margin:0}ul.ck li{padding:3px 0}
 const RAW = /*__DATA__*/[];
 const $=(s,r=document)=>r.querySelector(s);
 if(!RAW.length){document.body.innerHTML='<p style="padding:2rem">No data embedded. Run vcmon.py to produce a report.</p>';return;}
+/* Captured strings (process names, Wi-Fi fields, event details, a capture someone sent you) are untrusted:
+   HTML-escape every string once here, because the views below build markup with innerHTML. */
+const HOST=String((RAW.find(r=>r&&r.k==='meta')||{}).host||'host');
+const ESC={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const escDeep=v=>typeof v==='string'?v.replace(/[&<>"']/g,c=>ESC[c]):Array.isArray(v)?v.map(escDeep):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[escDeep(k),escDeep(x)])):v;
+for(let i=0;i<RAW.length;i++)RAW[i]=escDeep(RAW[i]);
 
 /* ---------------- theme ---------------- */
 const root=document.documentElement;
@@ -127,7 +133,7 @@ const meta=RAW.find(r=>r.k==='meta')||{};
 const PROF=meta.profile||{},MG=PROF.member_gateways||{},SNAT=PROF.snat||{};
 const clock=s=>new Date((t0+s)*1000).toLocaleTimeString([], {hour12:false});
 const dur=s=>s>=60?Math.floor(s/60)+'m'+String(s%60).padStart(2,'0')+'s':s+'s';
-$('#meta').textContent=`${meta.host||'host'} · ${new Date(tmin*1000).toLocaleString()} · ${dur(N-1)} captured · ${RAW.length} records`;
+$('#meta').textContent=`${HOST} ·${new Date(tmin*1000).toLocaleString()} · ${dur(N-1)} captured · ${RAW.length} records`;
 $('#tev').textContent=meta.trace_every||30;
 
 const names=[...new Set(RAW.filter(r=>r.k==='rtt').map(r=>r.n))].sort((a,b)=>a==='gateway'?-1:b==='gateway'?1:a.localeCompare(b));
@@ -146,7 +152,7 @@ for(const r of RAW){const s=sec(r.t);
  if(r.k==='sys'){CPU[s]=r.cpu;MEM[s]=r.mem;FRQ[s]=r.freq;APPC[s]=Object.values(r.apps||{}).reduce((a,x)=>a+x.cpu,0);TOP[s]=r.top&&r.top[0]?`${r.top[0]} ${r.top[1]}%`:null;}
  else if(r.k==='wifi'){SIG[s]=r.signal;BSS[s]=r.bssid;CHN[s]=r.channel;RATE[s]=`${r.rx||'?'} / ${r.tx||'?'}`;}
  else if(r.k==='egress'&&r.ip){EIP[s]=r.ip;ECO[s]=r.colo;}
- else if(r.k==='trace')TRACES.push({s,t:r.t,n:r.n,dst:r.dst,hops:r.hops,sig:r.hops.filter(h=>h!=='*').join('>')});
+ else if(r.k==='trace'&&Array.isArray(r.hops))TRACES.push({s,t:r.t,n:r.n,dst:r.dst,hops:r.hops,sig:r.hops.filter(h=>h!=='*').join('>')});
  else if(r.k==='ev')EVENTS.push({s,t:r.t,type:r.type,detail:r.detail,target:r.target});}
 [CPU,MEM,FRQ,APPC,TOP,SIG,BSS,CHN,RATE,EIP,ECO].forEach(ff);
 EVENTS.sort((a,b)=>a.t-b.t);
