@@ -3,6 +3,7 @@
 Finds *why* a video call broke up: SD-WAN re-route, Wi-Fi/LAN, WAN/ISP, or the laptop itself.
 
 ## Download (Windows)
+**Easy download:** see the [`download/`](download/) folder for direct links and checksums.
 The `.exe` is **Windows-only** (Windows 10/11, 64-bit). On macOS or Linux, run `python vcmon.py` from source.
 Get **vcmon.exe** and `SHA256SUMS.txt` from the [latest Release](../../releases/latest). No Python needed.
 Verify before running: `certutil -hashfile "vcmon.exe" SHA256` must match `SHA256SUMS.txt`.
