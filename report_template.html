@@ -52,6 +52,27 @@ pre{background:var(--panel2);padding:10px;border-radius:6px;overflow-x:auto;font
 .hop{display:inline-block;padding:0 6px;margin:1px;border-radius:4px;background:var(--panel2);font:12px Consolas,monospace}.hop.d{background:var(--bad);color:#fff}
 .note{color:var(--dim);font-size:12px}
 ul.ck{list-style:none;padding:0;margin:0}ul.ck li{padding:3px 0}
+/* ---- polish ---- */
+header{background:linear-gradient(135deg,var(--signal),#2F6FD0);color:#fff;margin:0 -16px;padding:18px 16px;border:0;border-radius:0 0 14px 14px}
+header h1{font-size:22px;letter-spacing:.2px}header .sub{color:rgba(255,255,255,.85)}
+header button{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4)}
+nav.tabs button{border-radius:99px;padding:6px 16px;font-weight:600}
+.card{border-radius:14px;box-shadow:0 1px 3px rgba(14,38,56,.08),0 6px 18px rgba(14,38,56,.05)}
+.card h2{font-size:16px;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--signal)}
+.kpi{border-top:3px solid var(--signal);text-align:center}.kpi b{font-size:30px;line-height:1.1}
+.kpi span{text-transform:uppercase;letter-spacing:.4px;font-size:11px}
+table th{background:var(--panel2);text-transform:uppercase;font-size:11px;letter-spacing:.4px}
+table tr:nth-child(even) td{background:color-mix(in srgb,var(--panel2) 45%,transparent)}
+.sc{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;border-left:6px solid var(--na);border-radius:12px;padding:14px 16px;margin:0 0 12px;background:var(--panel2)}
+.sc.isp{border-color:#B0508C}.sc.sdwan,.sc.reroute{border-color:#7A4FD0}.sc.roam{border-color:#3A6FD8}.sc.host{border-color:var(--warn)}.sc.wifi,.sc.lan{border-color:#D07A2A}.sc.wan{border-color:var(--bad)}
+.sc .hd{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:15px}
+.sc .tm{font:600 13px Consolas,monospace;background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:99px}
+.sc .lb{color:var(--dim);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding-top:2px}
+.sc .pill{display:inline-block;background:var(--bad);color:#fff;border-radius:99px;padding:1px 10px;margin:2px 4px 2px 0;font-size:12px;font-weight:600}
+.sc .act{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:6px 10px}
+@media (max-width:560px){.sc{grid-template-columns:1fr}}
+details summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -63,6 +84,7 @@ ul.ck{list-style:none;padding:0;margin:0}ul.ck li{padding:3px 0}
 <nav class="tabs" id="tabs"></nav>
 
 <section class="tab" id="t-verdict">
+  <div class="card"><h2>Summary in plain words</h2><div id="sum"></div></div>
   <div class="grid" id="kpis"></div>
   <div class="card" style="margin-top:14px"><h2>Root-cause tally</h2><div id="tally"></div></div>
   <div class="card"><h2>Detection thresholds <span class="note">(edit &mdash; everything recomputes)</span></h2>
@@ -82,7 +104,7 @@ ul.ck{list-style:none;padding:0;margin:0}ul.ck li{padding:3px 0}
     </div>
   </div>
   <div class="row">
-    <div class="card"><h2>Live path at cursor</h2><svg id="topo" viewBox="0 0 900 250" width="100%" role="img" aria-label="Topology"></svg></div>
+    <div class="card"><h2>Live path at cursor</h2><svg id="topo" viewBox="0 0 900 310" width="100%" role="img" aria-label="Topology"></svg></div>
     <div class="card"><h2>Readout at cursor</h2><div id="readout"></div></div>
   </div>
   <div class="card chart"><div class="legend" id="legend"></div><div id="charts"></div>
@@ -225,7 +247,30 @@ function renderVerdict(){
  $('#tally').innerHTML=tot?Object.entries(tally).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><span class="chip ${k}">${CL[k]}</span> ${v} of ${tot}<div class="bar"><i style="width:${100*v/tot}%;background:var(--signal)"></i></div></div>`).join(''):'<p>No incidents detected and no markers pressed. Network was clean under the current thresholds.</p>';
  $('#thr').innerHTML=Object.keys(THR).map(k=>`<div><label>${THRL[k]}<input type="number" data-k="${k}" value="${THR[k]}" min="0"></label></div>`).join('');
  document.querySelectorAll('#thr input').forEach(i=>i.onchange=()=>{THR[i.dataset.k]=+i.value;boot(true);});
- const row=(x,i,kind)=>`<tr class="click" data-s="${x.a!=null?x.a:x.s}" data-pick="${kind}${i}"><td class="mono">${clock(x.a!=null?x.a:x.s)}</td><td>${x.a!=null?dur(x.b-x.a+1):'-'}</td><td>${x.tg?x.tg.join('<br>'):(x.deg?'degraded':'healthy')}</td><td><span class="chip ${x.primary}">${CL[x.primary]}</span></td><td>${x.causes.map(c=>c.ev.join('<br>')).join('<br>')}</td></tr>`;
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const APPN={meet:'Google Meet',teams:'MS Teams',zoom:'Zoom',voip:'VoIP',gateway:'Office gateway'};
+ const friendly=n=>{const m=n.match(/^([a-z0-9_]+?)(?:-(stun|tcp))?$/);if(!m)return esc(n);return (APPN[m[1]]||esc(m[1]))+(m[2]==='stun'?' (call media)':m[2]==='tcp'?' (web)':'');};
+ const tgLine=t=>{const k=t.indexOf(': ');return `<b>${friendly(t.slice(0,k))}</b>: ${esc(t.slice(k+2)).replace(/\(peak\)/g,'').replace(/jitter/,'jitter').replace(/\s+,/g,',')}`;};
+ const evHtml=x=>{const all=x.causes.flatMap(c=>c.ev),dns=all.filter(e=>/ dns_change:/.test(e)),main=all.filter(e=>!/ dns_change:/.test(e));
+  const shown=main.slice(0,3).join('<br>'),rest=main.slice(3).join('<br>');
+  return shown+(rest?`<details><summary class="note">${main.length-3} more</summary>${rest}</details>`:'')+(dns.length?`<details><summary class="note">${dns.length} DNS changes (normally harmless)</summary>${dns.join('<br>')}</details>`:'');};
+ const row=(x,i,kind)=>`<tr class="click" data-s="${x.a!=null?x.a:x.s}" data-pick="${kind}${i}"><td class="mono">${clock(x.a!=null?x.a:x.s)}</td><td>${x.a!=null?dur(x.b-x.a+1):'-'}</td><td>${x.tg?x.tg.map(tgLine).join('<br>'):(x.deg?'degraded':'healthy')}</td><td><span class="chip ${x.primary}">${CL[x.primary]}</span></td><td>${evHtml(x)}</td></tr>`;
+ const WHAT={sdwan:['The SD-WAN switched traffic to another ISP link.','Check SD-WAN health-check / failover settings and why the link switched.'],
+  isp:['The ISP or its upstream changed the route to the internet. This happens after our SD-WAN, so we cannot control it.','Send this time and the changed hops (see Evidence) to the ISP.'],
+  reroute:['The network path changed during the problem.','Compare the hops before and after in the Timeline tab.'],
+  roam:['The laptop moved to another Wi-Fi access point.','Check Wi-Fi coverage / roaming settings.'],
+  host:['The laptop itself was overloaded (CPU or RAM).','Close other programs and retest.'],
+  wifi:['The Wi-Fi signal was weak.','Move closer to the access point or check coverage.'],
+  lan:['The office LAN / Wi-Fi to the gateway was unstable.','Check the switch, access point and cabling.'],
+  wan:['The gateway was fine, so the problem is beyond it (ISP, SD-WAN underlay or the remote service).','Check the ISP link; compare with another ISP if possible.'],
+  none:['Nothing bad was measured.','Likely the remote side or local audio/camera.']};
+ const sumItem=(x,kind)=>{const w=WHAT[x.primary]||WHAT.none;const apps=x.tg?[...new Set(x.tg.map(t=>t.split(':')[0].replace(/-(stun|tcp)$/,'')))].map(a=>APPN[a]||esc(a)):[];
+  const sec=x.causes.slice(1).filter(c=>c.id!=='wan'&&c.id!=='none').map(c=>CL[c.id]);
+  return `<div class="sc ${x.primary}"><div class="hd"><b>${kind}</b><span class="tm">${clock(x.a!=null?x.a:x.s)}</span>${x.a!=null?`<span>lasted ${dur(x.b-x.a+1)}</span>`:''}<span class="chip ${x.primary}">${CL[x.primary]}</span></div>`+
+   (apps.length?`<div class="lb">Affected</div><div>${apps.map(a=>`<span class="pill">${a}</span>`).join('')}${apps.length>1?'<div class="note">All at the same time, so it is not an app problem.</div>':''}</div>`:'')+
+   `<div class="lb">Cause</div><div>${w[0]}</div><div class="lb">Action</div><div class="act">${w[1]}</div>`+
+   (sec.length?`<div class="lb">Also seen</div><div class="note">${sec.join('; ')} (may add to the problem)</div>`:'')+`</div>`;};
+ $('#sum').innerHTML=(INC.length||MK.length)?INC.map(x=>sumItem(x,'Incident')).join('')+MK.map(x=>sumItem(x,'User marker')).join(''):'<p>No problems detected under the current thresholds.</p>';
  const head='<table><tr><th>Time</th><th>Length</th><th>Affected</th><th>Primary cause</th><th>Evidence</th></tr>';
  $('#incTbl').innerHTML=INC.length?head+INC.map((x,i)=>row(x,i,'i')).join('')+'</table>':'<p>None under current thresholds.</p>';
  $('#mkTbl').innerHTML=MK.length?head+MK.map((x,i)=>row(x,i,'m')).join('')+'</table>':'<p>No markers. Next time press Enter in the vcmon window the moment the user complains.</p>';

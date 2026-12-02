@@ -230,6 +230,29 @@ def load_profile(site):
     return {"name": site.lower(), "member_gateways": p.get("member_gateways", {}), "snat": p.get("snat", {})} if p else {}
 
 
+def load_extra_targets():
+    """Private extra targets from profiles.local.json (gitignored), e.g.
+    {"targets": {"voip": {"icmp": "<ip-or-host>"}}}; kinds: icmp | tcp | stun (tcp/stun take [host, port])."""
+    try:
+        cfg = json.load(open(os.path.join(APP_DIR, "profiles.local.json"), encoding="utf-8"))
+    except Exception:
+        return {}
+    out = {}
+    for label, spec in (cfg.get("targets") or {}).items():
+        if not re.fullmatch(r"[a-z0-9_-]{1,24}", str(label)) or not isinstance(spec, dict):
+            continue
+        s = {}
+        for kind, v in spec.items():
+            if kind == "icmp" and isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9.-]{1,253}", v):
+                s[kind] = (v, 0)
+            elif kind in ("tcp", "stun") and isinstance(v, list) and len(v) == 2 and isinstance(v[1], int) and 0 < v[1] < 65536 \
+                    and isinstance(v[0], str) and re.fullmatch(r"[A-Za-z0-9.-]{1,253}", v[0]):
+                s[kind] = (v[0], v[1])
+        if s:
+            out[label] = s
+    return out
+
+
 def classify_path_change(a, b, prof):
     """a/b = old/new hop lists (responding hops only). Returns (type, detail)."""
     mg = prof.get("member_gateways", {}) if prof else {}
@@ -425,13 +448,17 @@ def capture(args):
         threads.append(t)
 
     spawn(probe_loop, sink, "gateway", lambda: icmp_rtt(state["gw"]) if state.get("gw") else None, args.interval, stop)
-    for label, spec in TARGETS.items():
-        first = spec.get("tcp") or spec.get("stun")
+    for label, spec in {**TARGETS, **load_extra_targets()}.items():
+        first = spec.get("tcp") or spec.get("stun") or spec.get("icmp")
         resolvers[label] = Resolver(sink, label, first[0])
         for kind, (h, port) in spec.items():
-            r = resolvers[label] if kind == "tcp" else Resolver(sink, f"{label}-{kind}", h)
-            fn = (lambda r=r, port=port: (lambda ip: tcp_rtt(ip, port) if ip else None)(r.get())) if kind == "tcp" else \
-                 (lambda r=r, port=port: (lambda ip: stun_rtt(ip, port) if ip else None)(r.get()))
+            r = resolvers[label] if kind in ("tcp", "icmp") else Resolver(sink, f"{label}-{kind}", h)
+            if kind == "tcp":
+                fn = lambda r=r, port=port: (lambda ip: tcp_rtt(ip, port) if ip else None)(r.get())
+            elif kind == "icmp":
+                fn = lambda r=r: (lambda ip: icmp_rtt(ip) if ip else None)(r.get())
+            else:
+                fn = lambda r=r, port=port: (lambda ip: stun_rtt(ip, port) if ip else None)(r.get())
             spawn(probe_loop, sink, f"{label}-{kind}" if len(spec) > 1 else label, fn, args.interval, stop)
     spawn(local_loop, sink, state, stop)
     spawn(egress_loop, sink, stop, prof)
